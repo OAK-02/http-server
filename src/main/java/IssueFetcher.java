@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
@@ -20,10 +21,12 @@ import tools.jackson.databind.ObjectMapper;
 // import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class IssueFetcher {
+    private static HttpClient client = HttpClient.newHttpClient();
+    private static ObjectMapper mapper = new ObjectMapper();
+    private static Random random = new Random(0);
+    private static String CHARACTERS = "ABCDEF0123456789";
 
     public static HttpResponse<byte[]> getIssueData() throws IOException, InterruptedException {
-        HttpClient client = HttpClient.newHttpClient();
-
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("https://api.boot.dev/v1/courses_rest_api/learn-http/issues"))
                 .GET()
@@ -62,6 +65,60 @@ public class IssueFetcher {
                     + ", hostname=" + hostname + ", port=" + port + ", pathname=" + pathname + ", search=" + search
                     + ", hash=" + hash + "]";
         }
+    }
+
+    // Project POJO
+    public static class Project {
+        public String id;
+        public String title;
+        public boolean completed;
+        public int assignees;
+
+        // public Project(String id, String title, boolean completed, int assignees) {
+        //     this.id = id;
+        //     this.title = title;
+        //     this.completed = completed;
+        //     this.assignees = assignees;
+        // }
+
+        @Override
+        public String toString() {
+            return "Project [id=" + id + ", title=" + title + ", completed=" + completed + ", assignees=" + assignees
+                    + "]";
+        }
+    }
+
+    public static Project getProjects(String apiKey, String url) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .GET()
+                .header("X-API-Key", apiKey)
+                .header("Content-Type", "application/json")
+                .build();
+        HttpClient client = HttpClient.newHttpClient();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        Project proj = mapper.readValue(response.body(), Project.class);
+        return proj;
+    }
+
+    public static void putProject(String apiKey, String url, Project proj) throws Exception {
+        String jsonProj = mapper.writeValueAsString(proj);
+        HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create(url))
+        .PUT(HttpRequest.BodyPublishers.ofString(jsonProj))
+        .header("X-API-Key", apiKey)
+        .header("Content-Type", "application/json")
+        .build();
+        client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println("Project updated");
+    }
+
+    public static String generateKey() {
+        StringBuilder key = new StringBuilder();
+        int characters_length = CHARACTERS.length();
+        for (int i = 0; i < characters_length; i++)
+            key.append(CHARACTERS.charAt(random.nextInt(characters_length)));
+        return key.toString();
     }
 
     public static void main(String[] args) {
@@ -125,18 +182,48 @@ public class IssueFetcher {
             // System.out.println(url.getAuthority());
             // System.out.println(url.getProtocol());
 
-            URL url = new URL("http://testuser:testpass@testdomain.com:8080/testpath?testsearch=testvalue#testhash");
-            ParseURL parsedURL = new ParseURL();
-            parsedURL.protocol = url.getProtocol();
-            String[] userInfo = url.getUserInfo().split(":");
-            parsedURL.username = userInfo[0];
-            parsedURL.password = userInfo[1];
-            parsedURL.hostname = url.getHost();
-            parsedURL.port = Integer.toString(url.getPort());
-            parsedURL.pathname = url.getPath();
-            parsedURL.search = url.getQuery();
-            parsedURL.hash = url.getRef();
-            System.out.println(parsedURL);
+            // URL url = new
+            // URL("http://testuser:testpass@testdomain.com:8080/testpath?testsearch=testvalue#testhash");
+            // ParseURL parsedURL = new ParseURL();
+            // parsedURL.protocol = url.getProtocol();
+            // String[] userInfo = url.getUserInfo().split(":");
+            // parsedURL.username = userInfo[0];
+            // parsedURL.password = userInfo[1];
+            // parsedURL.hostname = url.getHost();
+            // parsedURL.port = Integer.toString(url.getPort());
+            // parsedURL.pathname = url.getPath();
+            // parsedURL.search = url.getQuery();
+            // parsedURL.hash = url.getRef();
+            // System.out.println(parsedURL);
+
+            // HEADERS
+            // HttpClient client = HttpClient.newHttpClient();
+            // HttpRequest request = HttpRequest.newBuilder()
+            //         .uri(URI.create("https://dns.google/resolve?name=boot.dev&type=A"))
+            //         .GET()
+            //         .build();
+            // HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            // Map<String, List<String>> headers = response.headers().map();
+            // System.out.println(headers.get("Content-Type"));
+
+            String url = "https://api.boot.dev/v1/courses_rest_api/learn-http/projects/52fdfc07-2182-454f-963f-5f0f9a621d72";
+            String apiKey = generateKey();
+            try {
+                Project proj = getProjects(apiKey, url);
+                System.out.println("Old Project: " + proj);
+                Project proj2 = new Project();
+                proj2.id = "52fdfc07-2182-454f-963f-5f0f9a621d72";
+                proj2.title = "Project 2";
+                proj2.completed = false;
+                proj2.assignees = 1;
+                putProject(apiKey, url, proj2);
+                System.out.println("Old Project updated as: " + proj2);
+                System.out.println("Trying to get updated project with a different apiKey");
+                Project proj3 = getProjects(apiKey, url);
+                System.out.println("Updated Project with new key: " + proj3);
+            } catch (Exception e) {
+                System.err.println("Error creating request: " + e.getMessage());
+            }
         } catch (IOException | InterruptedException e) {
             System.err.println("Error creating request: " + e.getMessage());
         }
