@@ -88,6 +88,37 @@ public class IssueFetcher {
         }
     }
 
+    public class User {
+        public String role;
+        public String id;
+        public int experience;
+        public boolean remote;
+        public UserDetails user;
+        public class UserDetails {
+            public String name;
+            public String location;
+            public int age;
+            @Override
+            public String toString() {
+                return "UserDetails{" +
+                        "name='" + name + '\'' +
+                        ", location='" + location + '\'' +
+                        ", age=" + age +
+                        '}';
+            }
+        }
+        @Override
+        public String toString() {
+            return "User{" +
+                    "role='" + role + '\'' +
+                    ", id='" + id + '\'' +
+                    ", experience=" + experience +
+                    ", remote=" + remote +
+                    ", user=" + user +
+                    '}';
+        }
+    }
+
     public static Project getProjects(String apiKey, String url) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
@@ -206,24 +237,44 @@ public class IssueFetcher {
             // Map<String, List<String>> headers = response.headers().map();
             // System.out.println(headers.get("Content-Type"));
 
-            String url = "https://api.boot.dev/v1/courses_rest_api/learn-http/projects/52fdfc07-2182-454f-963f-5f0f9a621d72";
+            // String url = "https://api.boot.dev/v1/courses_rest_api/learn-http/projects/52fdfc07-2182-454f-963f-5f0f9a621d72";
+            // String apiKey = generateKey();
+            // try {
+            //     Project proj = getProjects(apiKey, url);
+            //     System.out.println("Old Project: " + proj);
+            //     Project proj2 = new Project();
+            //     proj2.id = "52fdfc07-2182-454f-963f-5f0f9a621d72";
+            //     proj2.title = "Project 2";
+            //     proj2.completed = false;
+            //     proj2.assignees = 1;
+            //     putProject(apiKey, url, proj2);
+            //     System.out.println("Old Project updated as: " + proj2);
+            //     System.out.println("Trying to get updated project with a different apiKey");
+            //     Project proj3 = getProjects(apiKey, url);
+            //     System.out.println("Updated Project with new key: " + proj3);
+            // } catch (Exception e) {
+            //     System.err.println("Error creating request: " + e.getMessage());
+            // }
+
+            // HttpRequest req  = HttpRequest.newBuilder()
+            // .uri(URI.create("https://api.boot.dev/v1/courses_rest_api/learn-http/projects/52fdfc07-2182-454f-963f-5f0f9a621d72"))
+            // .GET()
+            // .build();
+            // HttpClient client = HttpClient.newHttpClient();
+            // HttpResponse<byte[]> resp = client.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            // String dataS = new String(resp.body());
+            // System.out.println("Data String - " + dataS);
+
             String apiKey = generateKey();
-            try {
-                Project proj = getProjects(apiKey, url);
-                System.out.println("Old Project: " + proj);
-                Project proj2 = new Project();
-                proj2.id = "52fdfc07-2182-454f-963f-5f0f9a621d72";
-                proj2.title = "Project 2";
-                proj2.completed = false;
-                proj2.assignees = 1;
-                putProject(apiKey, url, proj2);
-                System.out.println("Old Project updated as: " + proj2);
-                System.out.println("Trying to get updated project with a different apiKey");
-                Project proj3 = getProjects(apiKey, url);
-                System.out.println("Updated Project with new key: " + proj3);
-            } catch (Exception e) {
-                System.err.println("Error creating request: " + e.getMessage());
-            }
+            HttpRequest req = HttpRequest.newBuilder()
+            .uri(URI.create("https://api.boot.dev/v1/courses_rest_api/learn-http/users"))
+            .POST(HttpRequest.BodyPublishers.ofString(apiKey))
+            .header("X-API-Key", apiKey)
+            .header("Content-Type", "application/json")
+            .build();
+            HttpClient client = HttpClient.newHttpClient();
+            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            System.out.println(resp.body());
         } catch (IOException | InterruptedException e) {
             System.err.println("Error creating request: " + e.getMessage());
         }
