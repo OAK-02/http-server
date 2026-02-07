@@ -88,34 +88,56 @@ public class IssueFetcher {
         }
     }
 
-    public class User {
-        public String role;
+    public static class User {
+        public String name;
+        public String username;
+        public String email;
         public String id;
-        public int experience;
-        public boolean remote;
-        public UserDetails user;
-        public class UserDetails {
+        public Address address;
+        public String phone;
+        public String website;
+        public Company company;
+        public class Company {
             public String name;
-            public String location;
-            public int age;
+            public String catchPhrase;
+            public String bs;
+
             @Override
             public String toString() {
-                return "UserDetails{" +
-                        "name='" + name + '\'' +
-                        ", location='" + location + '\'' +
-                        ", age=" + age +
-                        '}';
+                return "Company [name=" + name + ", catchPhrase=" + catchPhrase + ", bs=" + bs + "]";
+            }
+        }
+        public class Address {
+            public String street;
+            public String suite;
+            public String city;
+            public String zipcode;
+            public Geo geo;
+            public class Geo {
+                public String lat;
+                public String lng;
+                @Override
+                public String toString() {
+                    return "Geo [lat=" + lat + ", lng=" + lng + "]";
+                }
+            }
+            @Override
+            public String toString() {
+                return "Address [street=" + street + ", suite=" + suite + ", city=" + city + ", zipcode=" + zipcode
+                        + ", geo=" + geo + "]";
+            }
+        }
+        public String toPrettyString() {
+            try {
+                return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(this);
+            } catch (Exception e) {
+                return toString();
             }
         }
         @Override
         public String toString() {
-            return "User{" +
-                    "role='" + role + '\'' +
-                    ", id='" + id + '\'' +
-                    ", experience=" + experience +
-                    ", remote=" + remote +
-                    ", user=" + user +
-                    '}';
+            return "User [name=" + name + ", username=" + username + ", email=" + email + ", id=" + id + ", address="
+                    + address + ", phone=" + phone + ", website=" + website + ", company=" + company + "]";
         }
     }
 
@@ -150,6 +172,33 @@ public class IssueFetcher {
         for (int i = 0; i < characters_length; i++)
             key.append(CHARACTERS.charAt(random.nextInt(characters_length)));
         return key.toString();
+    }
+
+    public static class Comment {
+        public String id;
+        public String userId;
+        public String comment;
+
+        @Override
+        public String toString() {
+            return "Comment [id=" + id + ", userId=" + userId + ", comment=" + comment + "]";
+        }        
+    }
+    
+    public static void updateUser(String url, String apiKey, User user, String id) {
+        try {
+            String jsonUser = mapper.writeValueAsString(user);
+            HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url + "/" + id))
+                .PUT(HttpRequest.BodyPublishers.ofString(jsonUser))
+                .header("X-API-Key", apiKey)
+                .header("Content-Type", "application/json")
+                .build();
+            client.send(req, HttpResponse.BodyHandlers.ofString());
+            System.out.println("User updated");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     public static void main(String[] args) {
@@ -265,15 +314,51 @@ public class IssueFetcher {
             // String dataS = new String(resp.body());
             // System.out.println("Data String - " + dataS);
 
+            // HttpRequest req = HttpRequest.newBuilder()
+            //     .uri(URI.create("https://jsonplaceholder.typicode.com/users"))
+            //     // .POST(HttpRequest.BodyPublishers.ofString(apiKey))
+            //     // .header("X-API-Key", apiKey)
+            //     // .header("Content-Type", "application/json")
+            //     .build();
+            // HttpClient client = HttpClient.newHttpClient();
+            // HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            // List<User> users = mapper.readValue(resp.body(), new TypeReference<List<User>>() {});
+            // for (User u : users) {
+            //     System.out.println(u.toPrettyString());
+            // }
+
+            // 1 Create a request
             String apiKey = generateKey();
+            Comment comment = new Comment();
+            comment.id = "1";
+            comment.userId = "22";
+            comment.comment = "making some useless comments";
+            String jsonComment = mapper.writeValueAsString(comment);
             HttpRequest req = HttpRequest.newBuilder()
-            .uri(URI.create("https://api.boot.dev/v1/courses_rest_api/learn-http/users"))
-            .POST(HttpRequest.BodyPublishers.ofString(apiKey))
-            .header("X-API-Key", apiKey)
-            .header("Content-Type", "application/json")
-            .build();
+                .uri(URI.create("https://api.boot.dev/v1/courses_rest_api/learn-http/users"))
+                .POST(HttpRequest.BodyPublishers.ofString(jsonComment))
+                .header("X-API-Key", apiKey)
+                .header("Content-Type", "application/json")
+                .build();
+            // 2 Create a client and send request with that client
             HttpClient client = HttpClient.newHttpClient();
             HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            User responseUser = mapper.readValue(resp.body(), new TypeReference<User>() {});
+            System.out.println(responseUser.toPrettyString());
+            System.out.println(resp.statusCode());
+            System.out.println(resp.body());
+            // 
+            String baseURL = "https://api.boot.dev/v1/courses_rest_api/learn-http/users";
+            String userId = "2f8282cb-e2f9-496f-b144-c0aa4ced56db";
+            apiKey = generateKey();
+            req = HttpRequest.newBuilder()
+                .uri(URI.create(baseURL + "/" + userId))
+                .GET()
+                .header("X-API-Key", apiKey)
+                .header("Content-Type", "application/json")
+                .build();
+            resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            User us = mapper.readValue(resp.body(), new TypeReference<User>() {});
             System.out.println(resp.body());
         } catch (IOException | InterruptedException e) {
             System.err.println("Error creating request: " + e.getMessage());
